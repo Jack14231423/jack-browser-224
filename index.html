@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jack Browser</title>
+<style>
+body {
+  margin: 0;
+  padding: 0;
+  font-family: Arial, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  background-size: cover;
+  background-position: center;
+  transition: background 1s ease-in-out, color 0.5s ease-in-out;
+  overflow-x: hidden;
+}
+
+/* Horní panel */
+#topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(6px);
+  border-radius: 12px;
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 1001;
+}
+
+#nav-buttons button {
+  background: rgba(255,255,255,0.15);
+  border: none;
+  color: white;
+  font-size: 18px;
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: background 0.3s, transform 0.2s;
+}
+#nav-buttons button:hover { background: rgba(255,255,255,0.35); transform: scale(1.1); }
+
+#url-bar {
+  flex: 1;
+  display: flex;
+  background: rgba(255,255,255,0.12);
+  border-radius: 20px;
+  padding: 6px 12px;
+}
+#url-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: white;
+  font-size: 14px;
+  outline: none;
+}
+
+/* Jack Browser label */
+#header {
+  font-weight: bold;
+  font-size: 20px;
+  margin-left: 8px;
+}
+
+/* Vyhledávání */
+.centered { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; margin-top: 80px; }
+.search-box { width: 360px; transition: transform 0.3s ease; }
+.search-box:hover { transform: scale(1.05); }
+.search-box input {
+  width: 100%;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 30px;
+  font-size: 16px;
+  outline: none;
+  background: rgba(0,0,0,0.5);
+  color: white;
+  transition: all 0.3s ease;
+}
+
+/* Quick links */
+.quick-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.quick-links button {
+  width: 90px;
+  height: 90px;
+  border-radius: 18px;
+  background: rgba(0,0,0,0.5);
+  color: white;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.3s, background 0.3s;
+  border: none;
+}
+.quick-links button:hover { transform: scale(1.1); background: rgba(0,0,0,0.7); }
+.quick-links img { width: 42px; height: 42px; margin-bottom: 6px; }
+
+/* Menu */
+.menu-button {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  padding: 12px 20px;
+  border-radius: 25px;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(12px);
+  color: #fff;
+  cursor: pointer;
+  font-weight: bold;
+  border: none;
+  transition: all 0.4s;
+  z-index: 1002;
+}
+.menu-button:hover { background: rgba(0,0,0,0.8); transform: scale(1.05); }
+
+.side-menu {
+  position: fixed;
+  top: 0;
+  right: -360px;
+  width: 320px;
+  height: 100%;
+  background: rgba(0,0,0,0.85);
+  backdrop-filter: blur(15px);
+  padding: 25px 20px;
+  box-shadow: -5px 0 25px rgba(0,0,0,0.5);
+  transition: right 0.5s cubic-bezier(0.68,-0.55,0.265,1.55);
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  z-index: 1000;
+  overflow-y: auto;
+}
+.side-menu.open { right: 0; }
+.side-menu h2, .side-menu h3 { margin: 0; font-weight: 500; color: white; }
+.side-menu button {
+  padding: 12px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 16px;
+  background: rgba(255,255,255,0.15);
+  color: white;
+  transition: all 0.3s;
+}
+.side-menu button:hover { transform: scale(1.05); background: rgba(255,255,255,0.25); }
+
+.history-list { list-style: none; padding: 0; margin: 0; max-height: 150px; overflow-y: auto; }
+.history-list li { cursor: pointer; padding: 6px; border-radius: 8px; transition: background 0.3s ease; }
+.history-list li:hover { background: rgba(255,255,255,0.2); }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div id="nav-buttons">
+    <button onclick="navigateBack()">⮜</button>
+    <button onclick="navigateForward()">⮞</button>
+  </div>
+  <div id="header">Jack Browser</div>
+  <div id="url-bar">
+    <input id="url-input" type="text" placeholder="Zadejte adresu nebo hledání..." onkeydown="handleUrlEnter(event)">
+  </div>
+</div>
+
+<div class="centered">
+  <div class="search-box">
+    <input type="text" placeholder="Hledat na Google..." onkeydown="searchGoogle(event)">
+  </div>
+  <div class="quick-links">
+    <button onclick="openInBrowser('https://www.youtube.com')">
+      <img src="https://img.icons8.com/color/48/000000/youtube-play.png">YouTube
+    </button>
+    <button onclick="openInBrowser('https://discord.com')">
+      <img src="https://img.icons8.com/color/48/000000/discord-logo.png">Discord
+    </button>
+    <button onclick="openInBrowser('https://open.spotify.com')">
+      <img src="https://img.icons8.com/color/48/000000/spotify.png">Spotify
+    </button>
+    <button onclick="openInBrowser('https://www.netflix.com')">
+      <img src="https://img.icons8.com/color/48/000000/netflix.png">Netflix
+    </button>
+    <button onclick="openInBrowser('https://mail.google.com')">
+      <img src="https://img.icons8.com/color/48/000000/gmail.png">Gmail
+    </button>
+  </div>
+</div>
+
+<button class="menu-button" onclick="toggleMenu()">☰ Menu</button>
+<div class="side-menu" id="sideMenu">
+  <h2>Nastavení</h2>
+  <button onclick="toggleTheme()">🌗 Změnit motiv</button>
+  <h3>Zvětšení / Zmenšení</h3>
+  <button onclick="zoomPage(1.1)">➕ Přiblížit</button>
+  <button onclick="zoomPage(0.9)">➖ Oddálit</button>
+  <h3>Historie hledání</h3>
+  <ul class="history-list" id="historyList"></ul>
+</div>
+
+<script>
+const { ipcRenderer } = require('electron');
+
+// Náhodná tapeta
+const wallpapers = [
+  'https://picsum.photos/1920/1080?random=1',
+  'https://picsum.photos/1920/1080?random=2',
+  'https://picsum.photos/1920/1080?random=3',
+  'https://picsum.photos/1920/1080?random=4'
+];
+let currentWallpaper = localStorage.getItem('wallpaper') || wallpapers[Math.floor(Math.random()*wallpapers.length)];
+document.body.style.backgroundImage = `url(${currentWallpaper})`;
+localStorage.setItem('wallpaper', currentWallpaper);
+
+// Historie
+let historyData = JSON.parse(localStorage.getItem('history')) || [];
+renderHistory();
+
+function renderHistory(){
+  const list = document.getElementById('historyList');
+  list.innerHTML = '';
+  historyData.forEach(item=>{
+    const li = document.createElement('li');
+    li.textContent = item;
+    li.onclick = () => openInBrowser(`https://www.google.com/search?q=${encodeURIComponent(item)}`);
+    list.appendChild(li);
+  });
+}
+
+// Otevření v hlavním okně
+function openInBrowser(url){
+  ipcRenderer.send('open-url', url);
+}
+
+// Navigace
+function navigateBack(){ ipcRenderer.send('navigate', 'back'); }
+function navigateForward(){ ipcRenderer.send('navigate', 'forward'); }
+
+// Vyhledávání
+function searchGoogle(e){
+  if(e.key==='Enter'){
+    const query = e.target.value.trim();
+    if(query){
+      const url = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+      addToHistory(query);
+      openInBrowser(url);
+      e.target.value = '';
+      document.getElementById('url-input').value = url;
+    }
+  }
+}
+function handleUrlEnter(e){
+  if(e.key==='Enter'){
+    const url = e.target.value.trim();
+    if(url) openInBrowser(url);
+  }
+}
+function addToHistory(q){
+  if(!historyData.includes(q)) historyData.unshift(q);
+  if(historyData.length>10) historyData.pop();
+  localStorage.setItem('history', JSON.stringify(historyData));
+  renderHistory();
+}
+
+// Menu
+function toggleMenu(){ document.getElementById('sideMenu').classList.toggle('open'); }
+
+// Motiv
+function toggleTheme(){
+  document.body.classList.toggle('light');
+  const isLight = document.body.classList.contains('light');
+  document.querySelectorAll('.search-box input, #url-input').forEach(i=>i.style.color = isLight ? 'black' : 'white');
+  document.querySelectorAll('.search-box input, #url-input').forEach(i=>i.style.background = isLight ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.5)');
+}
+
+// Zoom
+function zoomPage(f){
+  let currentZoom = parseFloat(localStorage.getItem('zoom')) || 1;
+  currentZoom *= f;
+  document.body.style.zoom = currentZoom;
+  localStorage.setItem('zoom', currentZoom);
+}
+
+// Načtení uloženého motivu a zoomu
+if(localStorage.getItem('theme')==='light') toggleTheme();
+if(localStorage.getItem('zoom')) document.body.style.zoom = localStorage.getItem('zoom');
+</script>
+</body>
+</html>
